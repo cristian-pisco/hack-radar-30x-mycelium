@@ -12,7 +12,7 @@ h3 { font-size: 20px; font-weight: 600; }
 p { color: var(--soft); font-size: 18px; max-width: 62ch; margin: 0 0 18px; }
 b { color: var(--cream); font-weight: 600; }
 .hero { min-height: 92vh; display: flex; flex-direction: column; justify-content: center; }
-.cta { display: inline-block; margin-top: 12px; background: var(--moss); color: #15140f; padding: 14px 22px; border-radius: 12px; font-weight: 600; text-decoration: none; }
+.cta { display: inline-block; align-self: flex-start; margin-top: 12px; background: var(--moss); color: #15140f; padding: 14px 22px; border-radius: 12px; font-weight: 600; text-decoration: none; }
 .cta:hover { background: #c8d0bd; }
 .cta:focus-visible, a:focus-visible { outline: 2px solid var(--teal); outline-offset: 3px; }
 .shot { width: 100%; border-radius: 18px; border: 1px solid #3e3b34; box-shadow: 0 30px 80px rgba(0,0,0,.6); margin: 18px 0 8px; display: block; }
