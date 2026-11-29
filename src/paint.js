@@ -65,12 +65,12 @@ function shell(g, W, H, avatars, active) {
   rr(g, 0, 0, 250, H, 0, "#100f0b");
   g.fillStyle = BORDER;
   g.fillRect(250, 0, 1.5, H);
-  text(g, "Andina", 54, 60, `600 26px ${HEAD}`, CREAM);
+  text(g, "Empresa X", 54, 60, `600 26px ${HEAD}`, CREAM);
   g.beginPath();
   g.arc(32, 52, 12, 0, Math.PI * 2);
   g.fillStyle = "#c9a24a";
   g.fill();
-  const items = ["Pregúntale a tu cerebro", "Coaching", "Cerebro", "Documentos", "Conexiones", "Bandeja"];
+  const items = ["Inicio", "Prospectos", "Requerimientos", "Constructor de pitch", "Radar", "Preguntar a Mycelium"];
   items.forEach((it, i) => {
     const y = 120 + i * 48;
     if (it === active) rr(g, 14, y - 28, 222, 40, 10, "#26241f");
@@ -98,7 +98,7 @@ function shell(g, W, H, avatars, active) {
   g.arc(1218, 44, 20, 0, Math.PI * 2);
   g.fillStyle = "#6b7d57";
   g.fill();
-  text(g, "D", 1218, 52, `600 20px ${HEAD}`, CREAM, "center");
+  text(g, "A", 1218, 52, `600 20px ${HEAD}`, CREAM, "center");
 }
 
 function header(g, avatars, title, sub) {
@@ -123,13 +123,13 @@ export function paintScreen(canvas, state, avatars) {
     g.fillStyle = INK;
     g.fillRect(0, 0, W, H);
     text(g, "Mycelium", W / 2, H / 2 - 10, `500 54px ${HEAD}`, CREAM, "center");
-    text(g, "Esperando a Diego", W / 2, H / 2 + 40, `400 22px ${MONO}`, MOSS, "center");
+    text(g, "Esperando a Ana", W / 2, H / 2 + 40, `400 22px ${MONO}`, MOSS, "center");
     return;
   }
   if (view === "pregunta") {
-    shell(g, W, H, avatars, "Pregúntale a tu cerebro");
-    text(g, "Pregúntale a tu cerebro", 296, 130, `500 42px ${HEAD}`, CREAM);
-    text(g, "Responde con lo que sabe Andina Alimentos y te dice de dónde lo sacó.", 296, 164, `400 20px ${BODY}`, FAINT);
+    shell(g, W, H, avatars, "Preguntar a Mycelium");
+    text(g, "Preguntar a Mycelium", 296, 130, `500 42px ${HEAD}`, CREAM);
+    text(g, "Responde con lo que sabe Empresa X y te dice de dónde lo sacó.", 296, 164, `400 20px ${BODY}`, FAINT);
     rr(g, 296, 200, 880, 520, 16, CARD, BORDER);
     rr(g, 640, 224, 520, 52, 14, "#26241f");
     text(g, state.q || "", 664, 258, `400 21px ${BODY}`, CREAM);
@@ -146,16 +146,16 @@ export function paintScreen(canvas, state, avatars) {
     }
     return;
   }
-  shell(g, W, H, avatars, "Bandeja");
-  header(g, avatars, "Buenas tardes, Diego", "Soy Truffle, tu asistente de ventas");
-  ["Inicio", "Pendientes", "Correos", "Cotizaciones", "Cuentas"].forEach((t, i) => {
+  shell(g, W, H, avatars, "Inicio");
+  header(g, avatars, "Listo, Ana. Esto encontré en tus datos", "Soy Truffle, la memoria de ventas de Empresa X");
+  ["Resumen", "Prospectos", "Radar", "Pitch", "Fichas"].forEach((t, i) => {
     text(g, t, 296 + i * 150, 214, `500 19px ${BODY}`, i === 0 ? CREAM : FAINT);
   });
   g.fillStyle = MOSS;
   g.fillRect(296, 224, 66, 3);
   rr(g, 296, 250, 870, 130, 16, CARD, BORDER);
-  text(g, "VENTAS · ANDINA", 322, 290, `600 16px ${MONO}`, FAINT);
-  const kpis = [["Cierre del mes", "72%", MOSS], ["Cotizaciones abiertas", "8", CREAM], ["Por vencer", "3 cotizaciones", GOLD]];
+  text(g, "VENTAS · EMPRESA X", 322, 290, `600 16px ${MONO}`, FAINT);
+  const kpis = [["Meta del trimestre", "5 de 12", MOSS], ["Prospectos activos", "8", CREAM], ["Enfriados", "3 · USD 46.100", GOLD]];
   kpis.forEach(([l, v, c], i) => {
     text(g, l, 322 + i * 290, 322, `400 16px ${BODY}`, FAINT);
     text(g, v, 322 + i * 290, 366, `500 36px ${HEAD}`, c);
@@ -163,9 +163,9 @@ export function paintScreen(canvas, state, avatars) {
   rr(g, 296, 400, 870, 330, 16, CARD, BORDER);
   text(g, "Hoy", 322, 440, `600 22px ${HEAD}`, CREAM);
   const rows = state.rows || [
-    ["Responder a Paula Ríos, de Hotel Casa Verde", "Truffle · hoy"],
-    ["Dar seguimiento a 3 cotizaciones sin respuesta", "Truffle · hoy"],
-    ["Pasar las cuentas de Camila al cerebro", "Truffle · esta semana"],
+    ["Reunión con Farmacias Bienestar, 15:00", "Truffle · hoy · pitch listo en 4:50"],
+    ["Seguimiento a 3 prospectos enfriados", "Truffle · hoy · USD 46.100"],
+    ["Revisar 3 llamadas transcritas", "Truffle · hoy · 1 ficha lista"],
   ];
   rows.forEach(([a, b], i) => {
     const y = 472 + i * 80;
@@ -190,20 +190,20 @@ export function paintBoard(canvas, state) {
   g.fillStyle = "#23303a";
   g.font = `700 54px ${HEAD}`;
   g.textAlign = "left";
-  g.fillText("CUENTAS CLAVE", 60, 100);
+  g.fillText("FICHA DE LA LLAMADA", 60, 100);
   g.fillStyle = "#6b6456";
   g.font = `400 26px ${MONO}`;
-  g.fillText("Camila · lunes 30 de noviembre", 60, 142);
+  g.fillText("Farmacias Bienestar · llamada 25 nov · 38 min", 60, 142);
   if (state.captured) {
     g.fillStyle = "#e3e6dd";
     g.fillRect(40, 170, W - 80, H - 210);
     g.fillStyle = "#3f4e34";
     g.font = `600 30px ${HEAD}`;
-    g.fillText("Ya está en el cerebro de Andina", 70, 220);
+    g.fillText("Ficha lista en la memoria de Empresa X", 70, 220);
     const lines = [
-      ["Hotel Casa Verde", "Compra el día 1 de cada mes. Llamar antes del 25 y mantener el precio de octubre"],
-      ["Supermercados La Ceiba", "Decide el Sr. Ortiz. No lee correos, escribirle por WhatsApp antes de las 10"],
-      ["Café Altura", "Pide siempre 30 días de plazo. Aceptar, no ofrecer descuento"],
+      ["Necesita", "Responder pedidos en minutos, 24/7, por WhatsApp e Instagram (~8.000 conversaciones al mes)"],
+      ["Decide", "Laura Méndez, con Operaciones y TI (Raúl Castro). Presupuesto USD 1.500 a 2.000"],
+      ["Le preocupa", "Seguridad de datos de salud y cifrado. Ya tiene un número de WhatsApp y no quiere cambiarlo"],
     ];
     lines.forEach(([a, b], i) => {
       const y = 290 + i * 118;
@@ -214,11 +214,11 @@ export function paintBoard(canvas, state) {
     });
     g.fillStyle = "#0a6e5a";
     g.font = `500 24px ${MONO}`;
-    g.fillText("Fuente: nota de voz de Camila, 12 correos, hoja de seguimiento", 70, H - 56);
+    g.fillText("Fuente: Transcripción · llamada 25 nov", 70, H - 56);
   } else {
     g.fillStyle = "#2a3a8a";
     g.font = `400 40px 'Bradley Hand', 'Segoe Print', cursive`;
-    const scribble = ["Casa Verde: compra el 1, llamar antes del 25", "La Ceiba: Ortiz decide, WhatsApp (no mail)", "Altura: 30 dias siempre", "no decirle a nadie el descuento"];
+    const scribble = ["pedidos copiados a mano, tardan en contestar", "WhatsApp + Insta, ~8000 al mes??", "datos de salud: TI quiere ver seguridad", "presupuesto 1.5 a 2k, preguntar a Laura"];
     scribble.forEach((l, i) => g.fillText(l, 70, 250 + i * 84));
     g.strokeStyle = "rgba(200,60,40,0.7)";
     g.lineWidth = 4;
@@ -228,22 +228,20 @@ export function paintBoard(canvas, state) {
     g.stroke();
     g.fillStyle = "#b03a2a";
     g.font = `600 28px ${MONO}`;
-    g.fillText("Solo Camila sabe esto", 860, 140);
+    g.fillText("Está solo en mi libreta", 860, 140);
   }
 }
 
-const COLUMNS = ["Nuevo", "Contactado", "Propuesta enviada", "Negociación", "Cierre"];
+const COLUMNS = ["Descubrimiento", "Pitch", "Seguimiento", "Reunión de suscripción", "Cerrado ganado"];
 const DEALS = [
-  { id: "mirador", col: 0, name: "Hostal Mirador", amount: "$1.100", age: "1 día" },
-  { id: "nube", col: 0, name: "Cafetería Nube", amount: "$800", age: "2 días" },
-  { id: "luna", col: 1, name: "Pastelería Dulce Luna", amount: "$1.500", age: "3 días" },
-  { id: "sol", col: 1, name: "Mercado Sol", amount: "$2.300", age: "4 días" },
-  { id: "casaverde", col: 2, name: "Hotel Casa Verde", amount: "$4.200", age: "5 días" },
-  { id: "altura", col: 2, name: "Café Altura", amount: "$2.800", age: "7 días" },
-  { id: "andes", col: 2, name: "Catering Andes", amount: "$1.900", age: "6 días" },
-  { id: "ceiba", col: 3, name: "Supermercados La Ceiba", amount: "$9.600", age: "2 días" },
-  { id: "brasa", col: 3, name: "Restaurante Brasa", amount: "$3.100", age: "3 días" },
-  { id: "trigo", col: 4, name: "Panadería Trigo Fino", amount: "$2.700", age: "ganada" },
+  { id: "fresco", col: 0, name: "SuperMercado Fresco", amount: "USD 12.000", age: "2 días" },
+  { id: "tecno", col: 0, name: "TecnoHogar", amount: "USD 10.800", age: "3 días" },
+  { id: "bienestar", col: 1, name: "Farmacias Bienestar", amount: "USD 18.000", age: "4 días" },
+  { id: "optica", col: 1, name: "Óptica Visión Clara", amount: "USD 7.200", age: "5 días" },
+  { id: "santaelena", col: 2, name: "Clínica Santa Elena", amount: "USD 14.500", age: "23 días" },
+  { id: "moda", col: 2, name: "ModaUrbana", amount: "USD 9.600", age: "19 días" },
+  { id: "vida", col: 3, name: "Laboratorios Vida", amount: "USD 22.000", age: "17 días" },
+  { id: "dental", col: 4, name: "Dental Sonrisa", amount: "USD 6.400", age: "ganado" },
 ];
 
 export function paintPipeline(canvas, state) {
@@ -257,8 +255,8 @@ export function paintPipeline(canvas, state) {
   grad.addColorStop(1, "rgba(60,80,40,0)");
   g.fillStyle = grad;
   g.fillRect(0, 0, W, H);
-  text(g, "Pipeline de ventas", 48, 66, `500 44px ${HEAD}`, CREAM);
-  text(g, "Andina Alimentos · noviembre", 48, 100, `400 20px ${MONO}`, FAINT);
+  text(g, "Prospectos · Pipeline Q4", 48, 66, `500 44px ${HEAD}`, CREAM);
+  text(g, "Empresa X · HubSpot · domingo 29 de noviembre", 48, 100, `400 20px ${MONO}`, FAINT);
   const highlight = state.highlight || [];
   const colW = (W - 96) / COLUMNS.length;
   COLUMNS.forEach((c, i) => {
@@ -271,7 +269,7 @@ export function paintPipeline(canvas, state) {
       const hot = highlight.includes(d.id);
       rr(g, x, y, colW - 20, 130, 14, hot ? "#2a2412" : CARD, hot ? GOLD : BORDER);
       text(g, d.name, x + 20, y + 44, `500 24px ${BODY}`, CREAM);
-      text(g, d.amount, x + 20, y + 84, `500 30px ${HEAD}`, hot ? GOLD : MOSS);
+      text(g, d.amount, x + 20, y + 84, `500 28px ${HEAD}`, hot ? GOLD : MOSS);
       text(g, d.age, x + colW - 40, y + 84, `400 18px ${MONO}`, hot ? GOLD : FAINT, "right");
       if (state.sent && state.sent.includes(d.id)) {
         rr(g, x + 20, y + 98, 150, 24, 8, "#0f2420", "#1f5a4f");

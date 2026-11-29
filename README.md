@@ -1,6 +1,6 @@
-# Un lunes en Andina
+# Segundo cerebro de Ventas · Empresa X
 
-Prototipo no code del reto **Comienza con tu segundo cerebro** (Mycelium, HackRadar 30X). Una simulación 3D navegable del onboarding de Mycelium para el área de **Ventas** de Andina Alimentos, con foco en el manejo del correo de clientes y sus tres casos de uso más valiosos.
+Prototipo no code del reto **Comienza con tu segundo cerebro** (Mycelium, HackRadar 30X). Una simulación 3D navegable del onboarding de Mycelium para el área de **Ventas** de Empresa X, con foco en el manejo del correo de clientes y sus tres casos de uso más valiosos.
 
 En este reto el prototipo reemplaza al repositorio. Este README explica la aplicación, sus flujos y su arquitectura.
 
@@ -8,23 +8,23 @@ Equipo: Jelouers.
 
 ## Qué es
 
-Diego entra por primera vez al equipo de Ventas de una distribuidora de 28 personas (la empresa de ejemplo del material del reto). Los correos de clientes se pierden entre 3.870 hilos, los precios están en propuestas viejas y cómo compra cada cuenta solo lo sabe Camila. El prototipo recorre, dentro de una oficina en 3D, cómo su segundo cerebro arranca y para qué lo usa todos los días.
+Ana Torres, ejecutiva de cuentas de Empresa X, vende en Salud y Retail. Sus prospectos están en HubSpot, las llamadas en grabaciones de 40 minutos y lo que prometió por WhatsApp en su cabeza. El prototipo recorre, dentro de una oficina en 3D, cómo su segundo cerebro arranca (cuatro preguntas, conectar fuentes, primer día) y para qué lo usa todos los días. Sigue la misma historia y los mismos datos de la app web del equipo.
 
-Todo es un ejemplo ilustrativo: Andina Alimentos, sus personas, cifras y conversaciones son ficticias, como en las pantallas del reto. No se conectó ninguna fuente real.
+Todo es un ejemplo ilustrativo: Empresa X, sus personas, cifras y conversaciones son ficticias, como en las pantallas del reto. No se conectó ninguna fuente real.
 
 ## Las dos preguntas del reto
 
 **¿Cómo arranca?**
 1. Entrevista de cuatro preguntas con Truffle (qué le quita tiempo, con quién habla, qué revisa primero, qué puede ver Finanzas). Las respuestas se guardan y arman el perfil.
-2. Mapeo de las cinco fuentes (Gmail, Drive, WhatsApp, Slack, Calendar): qué hay, dónde y tres huecos de conocimiento. Diego aprueba las conexiones.
-3. Primer día: un Home armado con lo que dijo Diego y lo que Truffle encontró.
+2. Mapeo de las cinco fuentes (Gmail, Drive, WhatsApp, Slack, Calendar): qué hay, dónde y tres huecos de conocimiento. Ana aprueba las conexiones.
+3. Primer día: un Home armado con lo que dijo Ana y lo que Truffle encontró.
 
 **¿Para qué lo usaría todos los días?**
-1. **Correo de clientes.** Cruza correo, propuestas de Drive y calendario, responde con fuentes y redacta la respuesta al cliente con el precio de la última propuesta. Sale solo si Diego aprueba.
-2. **Seguimiento.** Cruza correos enviados, pipeline y política de descuentos, marca las cotizaciones frías en el pipeline y redacta los seguimientos. El descuento que supera el tope espera el sí de Finanzas y de Laura.
-3. **Si Camila no está.** Convierte la nota de voz de Camila, la hoja de seguimiento y doce correos en notas de cuenta que todo el equipo de ventas puede consultar, con fuente.
+1. **Radar de prospectos.** Cruza HubSpot, WhatsApp y correo, explica por qué se enfrió cada prospecto y redacta el seguimiento, que sale por WhatsApp o correo solo si Ana aprueba.
+2. **Constructor de pitch.** Cruza la llamada del 25 de noviembre con los pitches de Salud que ya funcionaron y arma seis escenas en 4:50 de 5:00 para la reunión de las 15:00 con Farmacias Bienestar.
+3. **Fichas de requerimientos.** Convierte la transcripción de una llamada de 38 minutos en una ficha con seis requerimientos y su fuente, disponible para todo el equipo.
 
-Cierra con una matriz de permisos por área y el registro de Amanita. También muestra qué hace Truffle cuando algo no está en el cerebro: lo dice y no inventa.
+Cierra con una matriz de permisos por área y el registro. También muestra qué hace Truffle cuando algo no está en el cerebro: lo dice y no inventa.
 
 ## Flujo
 
@@ -32,7 +32,7 @@ Cierra con una matriz de permisos por área y el registro de Amanita. También m
 Inicio → Entrevista → Mapa de fuentes → Primer día → Caso 1 → Caso 2 → Caso 3 → Quién ve qué
 ```
 
-Cada paso mueve la cámara, enciende hilos entre el escritorio de Diego y las fuentes o los objetos de la oficina (sala de reuniones, pipeline, cuentas clave) y cambia lo que muestra la pantalla del monitor. Navegación con flechas del teclado, los puntos o los botones.
+Cada paso mueve la cámara, enciende hilos entre el escritorio de Ana y las fuentes o los objetos de la oficina (sala de reuniones, pipeline, cuentas clave) y cambia lo que muestra la pantalla del monitor. Navegación con flechas del teclado, los puntos o los botones.
 
 ## Arquitectura
 
