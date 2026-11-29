@@ -57,50 +57,38 @@ export function concreteMaps() {
   return { color, rough, bump };
 }
 
-function corrugated() {
-  const color = canvasTexture(512, (g, s) => {
-    for (let x = 0; x < s; x += 32) {
-      const grad = g.createLinearGradient(x, 0, x + 32, 0);
-      grad.addColorStop(0, "#3a3d3a");
-      grad.addColorStop(0.5, "#5a5e58");
-      grad.addColorStop(1, "#33362f");
-      g.fillStyle = grad;
-      g.fillRect(x, 0, 32, s);
+function plaster() {
+  const color = canvasTexture(1024, (g, s) => {
+    noiseFill(g, s, "#4a4640", 70, 50000, 41);
+    const r = seeded(8);
+    for (let i = 0; i < 40; i++) {
+      g.fillStyle = `rgba(20,18,14,${0.02 + r() * 0.04})`;
+      g.beginPath();
+      g.ellipse(r() * s, r() * s, 40 + r() * 160, 20 + r() * 80, r() * 3, 0, Math.PI * 2);
+      g.fill();
     }
-    const r = seeded(9);
-    for (let i = 0; i < 3000; i++) {
-      g.fillStyle = `rgba(0,0,0,${r() * 0.07})`;
-      g.fillRect(r() * s, r() * s, 1, 2 + r() * 40);
-    }
-  }, [6, 2]);
+  }, [4, 1.2]);
   color.colorSpace = THREE.SRGBColorSpace;
   return color;
 }
 
-function burlap(label) {
+function miniInbox() {
   const t = canvasTexture(512, (g, s) => {
-    g.fillStyle = "#b99a6b";
+    g.fillStyle = "#0e0d0a";
     g.fillRect(0, 0, s, s);
-    const r = seeded(label.length * 17);
-    for (let y = 0; y < s; y += 3) {
-      g.fillStyle = `rgba(80,55,25,${0.1 + r() * 0.15})`;
-      g.fillRect(0, y, s, 1);
+    g.fillStyle = "#1c1b16";
+    g.fillRect(0, 0, 90, s);
+    const r = seeded(31);
+    for (let i = 0; i < 9; i++) {
+      const y = 40 + i * 50;
+      g.fillStyle = i === 2 ? "#5eead4" : "#3a382f";
+      g.fillRect(120, y, 40 + r() * 80, 10);
+      g.fillStyle = "#2a2820";
+      g.fillRect(120, y + 18, 200 + r() * 160, 8);
     }
-    for (let x = 0; x < s; x += 3) {
-      g.fillStyle = `rgba(255,235,190,${0.05 + r() * 0.12})`;
-      g.fillRect(x, 0, 1, s);
-    }
-    g.fillStyle = "rgba(38,30,20,0.9)";
-    g.font = "700 62px 'Inter Tight Variable', sans-serif";
-    g.textAlign = "center";
-    g.fillText(label, s / 2, s * 0.42);
-    g.font = "500 30px 'Inter Variable', sans-serif";
-    g.fillText("ANDINA ALIMENTOS", s / 2, s * 0.55);
-    g.fillRect(s * 0.28, s * 0.6, s * 0.44, 3);
-    g.font = "500 26px 'JetBrains Mono', monospace";
-    g.fillText("60 KG", s / 2, s * 0.72);
   });
   t.colorSpace = THREE.SRGBColorSpace;
+  t.repeat.set(1, 1);
   return t;
 }
 
@@ -124,27 +112,32 @@ function woodTexture() {
 }
 
 export function buildWorld(scene) {
-  const world = { nodes: {}, racks: [], pulseTargets: [], dust: null, steam: null, truckLight: null, boardSlots: [] };
+  const world = { dust: null, statusLight: null };
 
   const { color, rough, bump } = concreteMaps();
   const floor = new THREE.Mesh(
     new THREE.PlaneGeometry(60, 60),
-    new THREE.MeshPhysicalMaterial({ map: color, roughnessMap: rough, bumpMap: bump, bumpScale: 0.6, roughness: 0.62, metalness: 0.0, clearcoat: 0.25, clearcoatRoughness: 0.5 })
+    new THREE.MeshPhysicalMaterial({ map: color, roughnessMap: rough, bumpMap: bump, bumpScale: 0.35, roughness: 0.38, metalness: 0.0, clearcoat: 0.6, clearcoatRoughness: 0.28 })
   );
   floor.rotation.x = -Math.PI / 2;
   floor.receiveShadow = true;
   scene.add(floor);
 
-  const laneMat = new THREE.MeshStandardMaterial({ color: 0xd6c06a, roughness: 0.7 });
-  [-3.2, 3.2].forEach((x) => {
-    const lane = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 24), laneMat);
-    lane.rotation.x = -Math.PI / 2;
-    lane.position.set(x, 0.004, -2);
-    scene.add(lane);
+  const rugTex = canvasTexture(512, (g, s) => {
+    noiseFill(g, s, "#2d3a30", 60, 40000, 5);
+    g.strokeStyle = "rgba(168,181,154,0.35)";
+    g.lineWidth = 6;
+    g.strokeRect(24, 24, s - 48, s - 48);
   });
+  rugTex.colorSpace = THREE.SRGBColorSpace;
+  const rug = new THREE.Mesh(new THREE.PlaneGeometry(6.2, 4.6), new THREE.MeshStandardMaterial({ map: rugTex, roughness: 0.95 }));
+  rug.rotation.x = -Math.PI / 2;
+  rug.rotation.z = 0.5;
+  rug.position.set(7.4, 0.006, 3.4);
+  rug.receiveShadow = true;
+  scene.add(rug);
 
-  const wallTex = corrugated();
-  const wallMat = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.55, metalness: 0.55 });
+  const wallMat = new THREE.MeshStandardMaterial({ map: plaster(), roughness: 0.9, metalness: 0 });
   const back = new THREE.Mesh(new THREE.PlaneGeometry(44, 11), wallMat);
   back.position.set(0, 5.5, -13);
   back.receiveShadow = true;
@@ -158,6 +151,14 @@ export function buildWorld(scene) {
   right.position.set(14, 5.5, 0);
   scene.add(right);
 
+  const slatMat = new THREE.MeshStandardMaterial({ map: woodTexture(), roughness: 0.6 });
+  for (let i = 0; i < 46; i++) {
+    const slat = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.1, 0.12), slatMat);
+    slat.position.set(-11.5 + i * 0.5, 0.55, -12.9);
+    slat.castShadow = true;
+    scene.add(slat);
+  }
+
   const steel = new THREE.MeshStandardMaterial({ color: 0x23272a, roughness: 0.45, metalness: 0.85 });
   for (let i = -3; i <= 3; i++) {
     const beam = new THREE.Mesh(new THREE.BoxGeometry(28, 0.28, 0.22), steel);
@@ -167,90 +168,77 @@ export function buildWorld(scene) {
   }
   [-12, -6, 0, 6, 12].forEach((x) => {
     const col = new THREE.Mesh(new THREE.BoxGeometry(0.4, 9.4, 0.4), steel);
-    col.position.set(x, 4.7, -12.6);
+    col.position.set(x, 4.7, -13.3);
     col.castShadow = true;
     scene.add(col);
   });
 
-  const woodMap = woodTexture();
-  const palletMat = new THREE.MeshStandardMaterial({ map: woodMap, roughness: 0.85 });
-  const rackMat = new THREE.MeshStandardMaterial({ color: 0x3b4a36, roughness: 0.4, metalness: 0.6 });
-  const beamMat = new THREE.MeshStandardMaterial({ color: 0xc9a24a, roughness: 0.4, metalness: 0.6 });
-  const sackGeo = new RoundedBoxGeometry(0.62, 0.22, 0.4, 5, 0.09);
-  const labels = ["CAFÉ", "HARINA", "AZÚCAR", "CACAO"];
-  const sackMats = labels.map((l) => new THREE.MeshStandardMaterial({ map: burlap(l), roughness: 0.95, metalness: 0 }));
+  const deskMat = new THREE.MeshPhysicalMaterial({ color: 0x7d6246, roughness: 0.5, clearcoat: 0.35 });
+  const legMat = new THREE.MeshStandardMaterial({ color: 0x1e2022, roughness: 0.35, metalness: 0.9 });
+  const chairMat = new THREE.MeshStandardMaterial({ color: 0x1f2a24, roughness: 0.8 });
+  const mugMat = new THREE.MeshPhysicalMaterial({ color: 0xf1ede4, roughness: 0.25, clearcoat: 0.8 });
+  const inboxTex = miniInbox();
 
-  function rack(x, z, label, index, levels) {
+  function makeDesk(screenTexture, withDetails) {
     const g = new THREE.Group();
-    g.position.set(x, 0, z);
-    const w = 3.4, d = 1.3, h = 4.4;
-    [[-w / 2, -d / 2], [w / 2, -d / 2], [-w / 2, d / 2], [w / 2, d / 2]].forEach(([px, pz]) => {
-      const up = new THREE.Mesh(new THREE.BoxGeometry(0.08, h, 0.08), rackMat);
-      up.position.set(px, h / 2, pz);
-      up.castShadow = true;
-      g.add(up);
+    const top = new THREE.Mesh(new RoundedBoxGeometry(2.2, 0.06, 0.95, 4, 0.02), deskMat);
+    top.position.y = 0.76;
+    top.castShadow = true;
+    top.receiveShadow = true;
+    g.add(top);
+    [[-1, -0.4], [1, -0.4], [-1, 0.4], [1, 0.4]].forEach(([lx, lz]) => {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.76, 0.05), legMat);
+      leg.position.set(lx, 0.38, lz);
+      leg.castShadow = true;
+      g.add(leg);
     });
-    const slots = [];
-    for (let l = 0; l < 3; l++) {
-      const y = 0.25 + l * 1.4;
-      [-d / 2, d / 2].forEach((pz) => {
-        const b = new THREE.Mesh(new THREE.BoxGeometry(w + 0.1, 0.12, 0.07), beamMat);
-        b.position.set(0, y, pz);
-        b.castShadow = true;
-        g.add(b);
-      });
-      const pal = new THREE.Mesh(new THREE.BoxGeometry(w * 0.92, 0.1, d * 0.9), palletMat);
-      pal.position.set(0, y + 0.09, 0);
-      pal.receiveShadow = true;
-      g.add(pal);
-      const count = levels[l];
-      const mat = sackMats[index % sackMats.length];
-      const sacks = [];
-      for (let ix = 0; ix < 5; ix++) {
-        for (let iz = 0; iz < 3; iz++) {
-          for (let iy = 0; iy < 4; iy++) {
-            const n = ix * 3 * 4 + iz * 4 + iy;
-            if (n >= count) continue;
-            const s = new THREE.Mesh(sackGeo, mat.clone());
-            s.position.set(-1.24 + ix * 0.62 + (iy % 2) * 0.05, y + 0.25 + iy * 0.22, -0.4 + iz * 0.4);
-            s.rotation.y = (Math.sin(ix * 7 + iz * 3 + iy) * 0.05);
-            s.castShadow = true;
-            s.receiveShadow = true;
-            g.add(s);
-            sacks.push(s);
-          }
-        }
-      }
-      slots.push({ y, sacks });
+    const monitor = new THREE.Group();
+    const bezel = new THREE.Mesh(new RoundedBoxGeometry(1.1, 0.7, 0.04, 3, 0.012), new THREE.MeshStandardMaterial({ color: 0x0c0d0e, roughness: 0.3, metalness: 0.8 }));
+    monitor.add(bezel);
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(1.06, 0.66), new THREE.MeshBasicMaterial({ map: screenTexture, toneMapped: false }));
+    face.position.z = 0.022;
+    monitor.add(face);
+    const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.3, 16), legMat);
+    stand.position.set(0, -0.45, -0.02);
+    monitor.add(stand);
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.015, 32), legMat);
+    base.position.set(0, -0.6, -0.02);
+    monitor.add(base);
+    monitor.position.set(0, 1.45, -0.15);
+    g.add(monitor);
+    const kb = new THREE.Mesh(new RoundedBoxGeometry(0.42, 0.015, 0.14, 3, 0.006), new THREE.MeshStandardMaterial({ color: 0x25282a, roughness: 0.5 }));
+    kb.position.set(0, 0.8, 0.22);
+    g.add(kb);
+    const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.04, 0.09, 24), mugMat);
+    mug.position.set(0.7, 0.835, 0.15);
+    mug.castShadow = true;
+    g.add(mug);
+    const chair = new THREE.Group();
+    const seat = new THREE.Mesh(new RoundedBoxGeometry(0.55, 0.08, 0.52, 4, 0.03), chairMat);
+    seat.position.y = 0.48;
+    seat.castShadow = true;
+    chair.add(seat);
+    const backrest = new THREE.Mesh(new RoundedBoxGeometry(0.52, 0.6, 0.07, 4, 0.03), chairMat);
+    backrest.position.set(0, 0.88, 0.24);
+    backrest.castShadow = true;
+    chair.add(backrest);
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.4, 12), legMat);
+    post.position.y = 0.25;
+    chair.add(post);
+    chair.position.set(0, 0, 1.0);
+    g.add(chair);
+    if (withDetails) {
+      const notebook = new THREE.Mesh(new RoundedBoxGeometry(0.28, 0.02, 0.2, 2, 0.004), new THREE.MeshStandardMaterial({ color: 0xc9a24a, roughness: 0.7 }));
+      notebook.position.set(-0.7, 0.81, 0.2);
+      notebook.rotation.y = 0.3;
+      g.add(notebook);
+      const phone = new THREE.Mesh(new RoundedBoxGeometry(0.075, 0.01, 0.15, 2, 0.004), new THREE.MeshStandardMaterial({ color: 0x0c0d0e, roughness: 0.2, metalness: 0.7 }));
+      phone.position.set(-0.3, 0.8, 0.28);
+      phone.rotation.y = -0.4;
+      g.add(phone);
     }
-    scene.add(g);
-    world.racks.push({ group: g, slots, label, x, z });
     return g;
   }
-
-  rack(-9.2, -9.2, "CAFÉ", 0, [60, 60, 52]);
-  rack(-5.4, -9.2, "HARINA", 1, [60, 48, 60]);
-  rack(-1.6, -9.2, "AZÚCAR", 2, [58, 60, 14]);
-  rack(2.2, -9.2, "CACAO", 3, [60, 22, 18]);
-  rack(6.0, -9.2, "CAFÉ", 0, [60, 60, 60]);
-  rack(9.8, -9.2, "HARINA", 1, [60, 60, 40]);
-
-  const deskGroup = new THREE.Group();
-  deskGroup.position.set(7.4, 0, 3.2);
-  deskGroup.rotation.y = -0.5;
-  const deskMat = new THREE.MeshPhysicalMaterial({ color: 0x7d6246, roughness: 0.5, clearcoat: 0.35 });
-  const top = new THREE.Mesh(new RoundedBoxGeometry(2.2, 0.06, 0.95, 4, 0.02), deskMat);
-  top.position.y = 0.76;
-  top.castShadow = true;
-  top.receiveShadow = true;
-  deskGroup.add(top);
-  const legMat = new THREE.MeshStandardMaterial({ color: 0x1e2022, roughness: 0.35, metalness: 0.9 });
-  [[-1, -0.4], [1, -0.4], [-1, 0.4], [1, 0.4]].forEach(([lx, lz]) => {
-    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.76, 0.05), legMat);
-    leg.position.set(lx, 0.38, lz);
-    leg.castShadow = true;
-    deskGroup.add(leg);
-  });
 
   const screenCanvas = document.createElement("canvas");
   screenCanvas.width = 1280;
@@ -258,55 +246,22 @@ export function buildWorld(scene) {
   const screenTex = new THREE.CanvasTexture(screenCanvas);
   screenTex.colorSpace = THREE.SRGBColorSpace;
   world.screen = { canvas: screenCanvas, texture: screenTex };
-  const monitor = new THREE.Group();
-  const bezel = new THREE.Mesh(new RoundedBoxGeometry(1.1, 0.7, 0.04, 3, 0.012), new THREE.MeshStandardMaterial({ color: 0x0c0d0e, roughness: 0.3, metalness: 0.8 }));
-  monitor.add(bezel);
-  const face = new THREE.Mesh(new THREE.PlaneGeometry(1.06, 0.66), new THREE.MeshBasicMaterial({ map: screenTex, toneMapped: false }));
-  face.position.z = 0.022;
-  monitor.add(face);
-  const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.3, 16), legMat);
-  stand.position.set(0, -0.45, -0.02);
-  monitor.add(stand);
-  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.015, 32), legMat);
-  base.position.set(0, -0.6, -0.02);
-  monitor.add(base);
-  monitor.position.set(0, 1.45, -0.15);
-  deskGroup.add(monitor);
-
+  const hubDesk = makeDesk(screenTex, true);
+  hubDesk.position.set(7.4, 0, 3.2);
+  hubDesk.rotation.y = -0.5;
   const glow = new THREE.PointLight(0x9fe6d8, 0.35, 3, 2);
   glow.position.set(0, 1.45, 0.4);
-  deskGroup.add(glow);
+  hubDesk.add(glow);
   world.screenGlow = glow;
+  scene.add(hubDesk);
+  world.desk = hubDesk;
 
-  const kb = new THREE.Mesh(new RoundedBoxGeometry(0.42, 0.015, 0.14, 3, 0.006), new THREE.MeshStandardMaterial({ color: 0x25282a, roughness: 0.5 }));
-  kb.position.set(0, 0.8, 0.22);
-  deskGroup.add(kb);
-
-  const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.04, 0.09, 24), new THREE.MeshPhysicalMaterial({ color: 0xf1ede4, roughness: 0.25, clearcoat: 0.8 }));
-  mug.position.set(0.7, 0.835, 0.15);
-  mug.castShadow = true;
-  deskGroup.add(mug);
-  const coffee = new THREE.Mesh(new THREE.CircleGeometry(0.038, 24), new THREE.MeshStandardMaterial({ color: 0x2a170c, roughness: 0.2 }));
-  coffee.rotation.x = -Math.PI / 2;
-  coffee.position.set(0.7, 0.878, 0.15);
-  deskGroup.add(coffee);
-
-  const chair = new THREE.Group();
-  const seat = new THREE.Mesh(new RoundedBoxGeometry(0.55, 0.08, 0.52, 4, 0.03), new THREE.MeshStandardMaterial({ color: 0x1f2a24, roughness: 0.8 }));
-  seat.position.y = 0.48;
-  seat.castShadow = true;
-  chair.add(seat);
-  const backrest = new THREE.Mesh(new RoundedBoxGeometry(0.52, 0.6, 0.07, 4, 0.03), new THREE.MeshStandardMaterial({ color: 0x1f2a24, roughness: 0.8 }));
-  backrest.position.set(0, 0.88, 0.24);
-  backrest.castShadow = true;
-  chair.add(backrest);
-  const post = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.4, 12), legMat);
-  post.position.y = 0.25;
-  chair.add(post);
-  chair.position.set(0, 0, 1.0);
-  deskGroup.add(chair);
-  scene.add(deskGroup);
-  world.desk = deskGroup;
+  [[-9.4, -5.2, 0.12], [-6.2, -5.6, -0.08], [-3.0, -5.2, 0.1], [0.2, -5.6, -0.12], [-8.0, -8.4, 0.05], [-4.6, -8.6, -0.06]].forEach(([x, z, ry]) => {
+    const d = makeDesk(inboxTex, false);
+    d.position.set(x, 0, z);
+    d.rotation.y = ry;
+    scene.add(d);
+  });
 
   const plant = new THREE.Group();
   const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.15, 0.3, 24), new THREE.MeshStandardMaterial({ color: 0xb06a45, roughness: 0.8 }));
@@ -326,49 +281,65 @@ export function buildWorld(scene) {
   }
   plant.position.set(9.0, 0, 2.2);
   scene.add(plant);
+  const plant2 = plant.clone();
+  plant2.scale.setScalar(1.6);
+  plant2.position.set(-12.2, 0, -10.8);
+  scene.add(plant2);
 
-  const truck = new THREE.Group();
-  const cargoMat = new THREE.MeshPhysicalMaterial({ color: 0xe9e6dd, roughness: 0.35, metalness: 0.2, clearcoat: 0.5 });
-  const cargo = new THREE.Mesh(new RoundedBoxGeometry(6.4, 3.0, 2.5, 4, 0.06), cargoMat);
-  cargo.position.set(0, 2.1, 0);
-  cargo.castShadow = true;
-  cargo.receiveShadow = true;
-  truck.add(cargo);
-  const cab = new THREE.Mesh(new RoundedBoxGeometry(1.7, 2.1, 2.4, 4, 0.2), new THREE.MeshPhysicalMaterial({ color: 0x3b4a36, roughness: 0.3, metalness: 0.4, clearcoat: 0.8 }));
-  cab.position.set(4.1, 1.55, 0);
-  cab.castShadow = true;
-  truck.add(cab);
-  const glass = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.8), new THREE.MeshPhysicalMaterial({ color: 0x0c1518, roughness: 0.05, metalness: 0.9, clearcoat: 1 }));
-  glass.position.set(4.96, 1.9, 0);
-  glass.rotation.y = Math.PI / 2;
-  truck.add(glass);
-  const wheelMat = new THREE.MeshStandardMaterial({ color: 0x0f0f10, roughness: 0.9 });
-  [[-2, 1.2], [-2, -1.2], [3.8, 1.2], [3.8, -1.2]].forEach(([wx, wz]) => {
-    const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.4, 28), wheelMat);
-    wheel.rotation.x = Math.PI / 2;
-    wheel.position.set(wx, 0.55, wz);
-    wheel.castShadow = true;
-    truck.add(wheel);
-    const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.42, 20), new THREE.MeshStandardMaterial({ color: 0xa8abb0, roughness: 0.25, metalness: 1 }));
-    rim.rotation.x = Math.PI / 2;
-    rim.position.set(wx, 0.55, wz);
-    truck.add(rim);
+  const booth = new THREE.Group();
+  const glassMat = new THREE.MeshPhysicalMaterial({ color: 0xbfd6d0, roughness: 0.05, metalness: 0, transparent: true, opacity: 0.16, clearcoat: 1, side: THREE.DoubleSide, depthWrite: false });
+  const bw = 4.4, bd = 3.4, bh = 2.8;
+  [[0, bd / 2, bw, 0], [0, -bd / 2, bw, 0], [-bw / 2, 0, bd, Math.PI / 2], [bw / 2, 0, bd, Math.PI / 2]].forEach(([px, pz, w, ry]) => {
+    const pane = new THREE.Mesh(new THREE.PlaneGeometry(w, bh), glassMat);
+    pane.position.set(px, bh / 2, pz);
+    pane.rotation.y = ry;
+    booth.add(pane);
   });
-  const stripe = new THREE.Mesh(new THREE.PlaneGeometry(6.2, 0.35), new THREE.MeshStandardMaterial({ color: 0x556746, roughness: 0.4 }));
-  stripe.position.set(0, 1.5, 1.26);
-  truck.add(stripe);
+  [[-bw / 2, -bd / 2], [bw / 2, -bd / 2], [-bw / 2, bd / 2], [bw / 2, bd / 2]].forEach(([px, pz]) => {
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.07, bh, 0.07), steel);
+    post.position.set(px, bh / 2, pz);
+    post.castShadow = true;
+    booth.add(post);
+  });
+  const roofFrame = new THREE.Mesh(new THREE.BoxGeometry(bw + 0.08, 0.07, bd + 0.08), steel);
+  roofFrame.position.y = bh;
+  booth.add(roofFrame);
+  const table = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 0.05, 40), new THREE.MeshPhysicalMaterial({ color: 0xece7da, roughness: 0.3, clearcoat: 0.5 }));
+  table.position.y = 0.74;
+  table.castShadow = true;
+  table.receiveShadow = true;
+  booth.add(table);
+  const tpost = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.12, 0.72, 20), legMat);
+  tpost.position.y = 0.37;
+  booth.add(tpost);
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2 + 0.4;
+    const c = new THREE.Mesh(new RoundedBoxGeometry(0.5, 0.08, 0.5, 4, 0.03), chairMat);
+    c.position.set(Math.cos(a) * 1.25, 0.48, Math.sin(a) * 1.25);
+    c.rotation.y = -a + Math.PI / 2;
+    c.castShadow = true;
+    booth.add(c);
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.46, 10), legMat);
+    leg.position.set(c.position.x, 0.23, c.position.z);
+    booth.add(leg);
+  }
+  const lap = new THREE.Mesh(new RoundedBoxGeometry(0.36, 0.02, 0.25, 2, 0.006), new THREE.MeshStandardMaterial({ color: 0xb9bcc0, metalness: 0.9, roughness: 0.3 }));
+  lap.position.set(0.1, 0.78, 0.2);
+  lap.rotation.y = 0.4;
+  booth.add(lap);
+  const pend = new THREE.PointLight(0xffe2b5, 6, 5, 2);
+  pend.position.set(0, 2.5, 0);
+  booth.add(pend);
   const status = new THREE.Mesh(new THREE.SphereGeometry(0.12, 20, 20), new THREE.MeshStandardMaterial({ color: 0xe6a23a, emissive: 0xe6a23a, emissiveIntensity: 2.2 }));
-  status.position.set(-3.1, 3.4, 1.3);
-  truck.add(status);
-  world.truckLight = status;
-  truck.position.set(-6.5, 0, 6.5);
-  truck.rotation.y = 0.25;
-  scene.add(truck);
-  world.truck = truck;
+  status.position.set(-bw / 2 + 0.1, bh + 0.25, bd / 2 - 0.1);
+  booth.add(status);
+  world.statusLight = status;
+  booth.position.set(-6.5, 0, 6.5);
+  booth.rotation.y = 0.25;
+  scene.add(booth);
 
   const boardGroup = new THREE.Group();
-  const boardMat = new THREE.MeshStandardMaterial({ color: 0xece7da, roughness: 0.6 });
-  const board = new THREE.Mesh(new THREE.BoxGeometry(5.2, 2.6, 0.08), boardMat);
+  const board = new THREE.Mesh(new THREE.BoxGeometry(5.2, 2.6, 0.08), new THREE.MeshStandardMaterial({ color: 0xece7da, roughness: 0.6 }));
   board.position.set(0, 2.1, 0);
   board.castShadow = true;
   board.receiveShadow = true;
@@ -382,24 +353,36 @@ export function buildWorld(scene) {
   const boardTex = new THREE.CanvasTexture(boardCanvas);
   boardTex.colorSpace = THREE.SRGBColorSpace;
   boardTex.anisotropy = 8;
-  const surface = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 2.6), new THREE.MeshStandardMaterial({ map: boardTex, roughness: 0.55 }));
+  const surface = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 2.6), new THREE.MeshStandardMaterial({ map: boardTex, roughness: 0.7, color: 0xc9c5b8 }));
   surface.position.set(0, 2.1, 0.042);
   boardGroup.add(surface);
-  boardGroup.position.set(7.2, 0, -5.2);
-  boardGroup.rotation.y = -0.38;
+  [-0.5, 1.8].forEach((lx) => {
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.0, 0.5), steel);
+    leg.position.set(lx, 0.5, -0.1);
+    boardGroup.add(leg);
+  });
+  boardGroup.position.set(11.5, 0, -5.5);
+  boardGroup.rotation.y = -0.62;
   scene.add(boardGroup);
   world.board = { group: boardGroup, canvas: boardCanvas, texture: boardTex };
 
-  const crates = new THREE.Group();
-  const crateMat = new THREE.MeshStandardMaterial({ map: woodMap, roughness: 0.9 });
-  for (let i = 0; i < 6; i++) {
-    const c = new THREE.Mesh(new RoundedBoxGeometry(0.7, 0.5, 0.5, 3, 0.02), crateMat);
-    c.position.set((i % 3) * 0.72, 0.25 + Math.floor(i / 3) * 0.5, (i % 2) * 0.05);
-    c.castShadow = true;
-    crates.add(c);
-  }
-  crates.position.set(4.2, 0, 3.8);
-  scene.add(crates);
+  const pipeGroup = new THREE.Group();
+  const pw = 14, ph = 5;
+  const pframe = new THREE.Mesh(new THREE.BoxGeometry(pw + 0.3, ph + 0.3, 0.1), new THREE.MeshStandardMaterial({ color: 0x15140f, metalness: 0.7, roughness: 0.4 }));
+  pframe.position.set(0, 3.7, -0.06);
+  pipeGroup.add(pframe);
+  const pipeCanvas = document.createElement("canvas");
+  pipeCanvas.width = 2240;
+  pipeCanvas.height = 800;
+  const pipeTex = new THREE.CanvasTexture(pipeCanvas);
+  pipeTex.colorSpace = THREE.SRGBColorSpace;
+  pipeTex.anisotropy = 8;
+  const psurf = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), new THREE.MeshBasicMaterial({ map: pipeTex, toneMapped: false }));
+  psurf.position.set(0, 3.7, 0);
+  pipeGroup.add(psurf);
+  pipeGroup.position.set(0, 0, -12.75);
+  scene.add(pipeGroup);
+  world.pipeline = { group: pipeGroup, canvas: pipeCanvas, texture: pipeTex };
 
   const count = 700;
   const dustGeo = new THREE.BufferGeometry();

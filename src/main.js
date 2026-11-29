@@ -12,7 +12,7 @@ import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { CSS2DRenderer } from "three/examples/jsm/renderers/CSS2DRenderer.js";
 import { buildWorld } from "./world.js";
 import { Network } from "./network.js";
-import { paintScreen, paintBoard, loadAvatars } from "./paint.js";
+import { paintScreen, paintBoard, paintPipeline, loadAvatars } from "./paint.js";
 import { buildSteps } from "./story.js";
 
 const BASE = import.meta.env.BASE_URL;
@@ -29,7 +29,7 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 0.95;
+renderer.toneMappingExposure = 1.1;
 stage.appendChild(renderer.domElement);
 
 const labelRenderer = new CSS2DRenderer({ element: labelsEl });
@@ -39,12 +39,12 @@ scene.background = new THREE.Color(0x0b0a07);
 scene.fog = new THREE.FogExp2(0x0b0a07, 0.028);
 const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-scene.environmentIntensity = 0.28;
+scene.environmentIntensity = 0.55;
 
 const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 80);
 camera.position.set(0.5, 5, 15);
 
-scene.add(new THREE.HemisphereLight(0xcfd8e8, 0x2a2018, 0.35));
+scene.add(new THREE.HemisphereLight(0xdfe6f2, 0x3a3026, 0.75));
 const key = new THREE.SpotLight(0xffe2b5, 260, 40, 0.5, 0.65, 1.6);
 key.position.set(-4, 11, -1);
 key.target.position.set(-3, 0, -4);
@@ -61,9 +61,9 @@ fill.shadow.mapSize.set(2048, 2048);
 fill.shadow.bias = -0.0004;
 fill.shadow.radius = 5;
 scene.add(fill, fill.target);
-const rack = new THREE.SpotLight(0xfff0d6, 210, 40, 0.6, 0.75, 1.6);
-rack.position.set(0, 11, -4);
-rack.target.position.set(0, 0, -9.2);
+const rack = new THREE.SpotLight(0xfff0d6, 120, 40, 0.8, 0.8, 1.6);
+rack.position.set(0, 11, -6);
+rack.target.position.set(0, 2, -12.7);
 rack.castShadow = true;
 rack.shadow.mapSize.set(2048, 2048);
 rack.shadow.bias = -0.0005;
@@ -78,13 +78,15 @@ const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.38, 0.7, 0.88);
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
 
-const state = { step: 0, avatars: {}, ctx: {}, screen: { view: "empty" }, board: { captured: false } };
+const state = { step: 0, avatars: {}, ctx: {}, screen: { view: "empty" }, board: { captured: false }, pipeline: { highlight: [], sent: [] } };
 
 function repaint() {
   paintScreen(world.screen.canvas, state.screen, state.avatars);
   world.screen.texture.needsUpdate = true;
   paintBoard(world.board.canvas, state.board);
   world.board.texture.needsUpdate = true;
+  paintPipeline(world.pipeline.canvas, state.pipeline);
+  world.pipeline.texture.needsUpdate = true;
 }
 
 const api = {
@@ -94,6 +96,10 @@ const api = {
   panel,
   setScreen(s) {
     state.screen = { ...state.screen, ...s };
+    repaint();
+  },
+  setPipeline(p) {
+    state.pipeline = { ...state.pipeline, ...p };
     repaint();
   },
   setBoard(b) {
