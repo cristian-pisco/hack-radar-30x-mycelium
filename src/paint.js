@@ -232,8 +232,8 @@ export function paintBoard(canvas, state) {
   }
 }
 
-const COLUMNS = ["Descubrimiento", "Pitch", "Seguimiento", "Reunión de suscripción", "Cerrado ganado"];
-const DEALS = [
+export const COLUMNS = ["Descubrimiento", "Pitch", "Seguimiento", "Reunión de suscripción", "Cerrado ganado"];
+export const DEALS = [
   { id: "fresco", col: 0, name: "SuperMercado Fresco", amount: "USD 12.000", age: "2 días" },
   { id: "tecno", col: 0, name: "TecnoHogar", amount: "USD 10.800", age: "3 días" },
   { id: "bienestar", col: 1, name: "Farmacias Bienestar", amount: "USD 18.000", age: "4 días" },
@@ -264,19 +264,26 @@ export function paintPipeline(canvas, state) {
     text(g, c.toUpperCase(), x + 8, 160, `600 18px ${MONO}`, SOFT);
     g.fillStyle = BORDER;
     g.fillRect(x, 174, colW - 20, 2);
-    DEALS.filter((d) => d.col === i).forEach((d, k) => {
-      const y = 196 + k * 150;
-      const hot = highlight.includes(d.id);
-      rr(g, x, y, colW - 20, 130, 14, hot ? "#2a2412" : CARD, hot ? GOLD : BORDER);
-      text(g, d.name, x + 20, y + 44, `500 24px ${BODY}`, CREAM);
-      text(g, d.amount, x + 20, y + 84, `500 28px ${HEAD}`, hot ? GOLD : MOSS);
-      text(g, d.age, x + colW - 40, y + 84, `400 18px ${MONO}`, hot ? GOLD : FAINT, "right");
-      if (state.sent && state.sent.includes(d.id)) {
-        rr(g, x + 20, y + 98, 150, 24, 8, "#0f2420", "#1f5a4f");
-        text(g, "seguimiento listo", x + 30, y + 115, `400 14px ${MONO}`, TEAL);
-      }
-    });
   });
+}
+
+export function paintCard(canvas, d, st) {
+  const g = canvas.getContext("2d");
+  const W = canvas.width;
+  const H = canvas.height;
+  const hot = st.hot;
+  g.fillStyle = hot ? "#2a2412" : "#15140f";
+  g.fillRect(0, 0, W, H);
+  g.strokeStyle = hot ? GOLD : BORDER;
+  g.lineWidth = hot ? 6 : 3;
+  g.strokeRect(3, 3, W - 6, H - 6);
+  text(g, d.name, 30, 70, `500 44px ${BODY}`, CREAM);
+  text(g, d.amount, 30, 150, `500 54px ${HEAD}`, hot ? GOLD : MOSS);
+  text(g, d.age, W - 30, 150, `400 32px ${MONO}`, hot ? GOLD : FAINT, "right");
+  if (st.sent) {
+    rr(g, 30, 172, 270, 34, 10, "#0f2420", "#1f5a4f");
+    text(g, "seguimiento listo", 46, 196, `400 22px ${MONO}`, TEAL);
+  }
 }
 
 export function loadAvatars(keys) {

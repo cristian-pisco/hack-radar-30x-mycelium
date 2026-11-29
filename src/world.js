@@ -1,5 +1,7 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+import { DEALS, paintCard } from "./paint.js";
+import { Reflector } from "three/examples/jsm/objects/Reflector.js";
 
 function canvasTexture(size, draw, repeat) {
   const c = document.createElement("canvas");
@@ -111,17 +113,59 @@ function woodTexture() {
   return t;
 }
 
+
+let _glow;
+function glowTex() {
+  if (_glow) return _glow;
+  const c = document.createElement("canvas");
+  c.width = c.height = 128;
+  const g = c.getContext("2d");
+  const grad = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  grad.addColorStop(0, "rgba(255,255,255,1)");
+  grad.addColorStop(0.3, "rgba(255,255,255,0.45)");
+  grad.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 128, 128);
+  _glow = new THREE.CanvasTexture(c);
+  return _glow;
+}
+
 export function buildWorld(scene) {
-  const world = { dust: null, statusLight: null };
+  const world = { dust: null, statusLight: null, mushrooms: [] };
 
   const { color, rough, bump } = concreteMaps();
   const floor = new THREE.Mesh(
     new THREE.PlaneGeometry(60, 60),
-    new THREE.MeshPhysicalMaterial({ map: color, roughnessMap: rough, bumpMap: bump, bumpScale: 0.35, roughness: 0.38, metalness: 0.0, clearcoat: 0.6, clearcoatRoughness: 0.28 })
+    new THREE.MeshPhysicalMaterial({ map: color, color: 0x4a4740, roughnessMap: rough, bumpMap: bump, bumpScale: 0.35, roughness: 0.5, metalness: 0.0 })
   );
   floor.rotation.x = -Math.PI / 2;
   floor.receiveShadow = true;
   scene.add(floor);
+
+  const mirrorShader = {
+    name: "FloorMirror",
+    uniforms: THREE.UniformsUtils.clone(Reflector.ReflectorShader.uniforms),
+    vertexShader: Reflector.ReflectorShader.vertexShader,
+    fragmentShader: `
+      uniform vec3 color;
+      uniform sampler2D tDiffuse;
+      varying vec4 vUv;
+      #include <logdepthbuf_pars_fragment>
+      void main() {
+        #include <logdepthbuf_fragment>
+        vec4 base = texture2DProj( tDiffuse, vUv );
+        gl_FragColor = vec4( base.rgb * 0.62, 0.55 );
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  };
+  const mirror = new Reflector(new THREE.PlaneGeometry(44, 40), { clipBias: 0.003, textureWidth: 1024, textureHeight: 1024, shader: mirrorShader });
+  mirror.material.transparent = true;
+  mirror.material.depthWrite = false;
+  mirror.rotation.x = -Math.PI / 2;
+  mirror.position.set(0, 0.004, -2);
+  scene.add(mirror);
+  world.mirror = mirror;
 
   const rugTex = canvasTexture(512, (g, s) => {
     noiseFill(g, s, "#2d3a30", 60, 40000, 5);
@@ -382,9 +426,97 @@ export function buildWorld(scene) {
   pipeGroup.add(psurf);
   pipeGroup.position.set(0, 0, -12.75);
   scene.add(pipeGroup);
-  world.pipeline = { group: pipeGroup, canvas: pipeCanvas, texture: pipeTex };
+  world.pipeline = { group: pipeGroup, canvas: pipeCanvas, texture: pipeTex, cards: new Map() };
+  const cardGeo = new RoundedBoxGeometry(2.4, 0.81, 0.08, 3, 0.04);
+  DEALS.forEach((d, i) => {
+    const cv = document.createElement("canvas");
+    cv.width = 640;
+    cv.height = 216;
+    const tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 8;
+    const mat = new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0.55, roughness: 0.4, metalness: 0.1 });
+    const mesh = new THREE.Mesh(cardGeo, mat);
+    const rowIndex = DEALS.filter((x, k) => x.col === d.col && k < i).length;
+    const x = (252.4 + d.col * 428.8) / 160 - 7;
+    const y = 4.57 - rowIndex * 0.94;
+    mesh.position.set(x, y, 0.1);
+    mesh.castShadow = true;
+    pipeGroup.add(mesh);
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: 0xe6d18a, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+    halo.scale.set(3.6, 1.8, 1);
+    halo.position.set(x, y, 0.04);
+    pipeGroup.add(halo);
+    world.pipeline.cards.set(d.id, { deal: d, mesh, canvas: cv, texture: tex, halo, baseZ: 0.1, z: 0.1, targetZ: 0.1, hot: false, sent: false, seed: i * 1.7 });
+    paintCard(cv, d, {});
+    tex.needsUpdate = true;
+  });
+  world.pipeline.setState = (state) => {
+    const hl = state.highlight || [];
+    const sent = state.sent || [];
+    world.pipeline.cards.forEach((c, id) => {
+      const hot = hl.includes(id);
+      const done = sent.includes(id);
+      c.hot = hot;
+      c.targetZ = hot ? 0.75 : done ? 0.35 : 0.1;
+      paintCard(c.canvas, c.deal, { hot, sent: done });
+      c.texture.needsUpdate = true;
+    });
+  };
+  world.pipeline.update = (dt, t) => {
+    world.pipeline.cards.forEach((c) => {
+      c.z += (c.targetZ - c.z) * Math.min(1, dt * 4);
+      c.mesh.position.z = c.z + Math.sin(t * 0.8 + c.seed) * 0.012;
+      c.mesh.material.emissiveIntensity = c.hot ? 0.95 + Math.sin(t * 3) * 0.15 : 0.5;
+      c.halo.material.opacity += ((c.hot ? 0.5 + Math.sin(t * 3) * 0.12 : 0) - c.halo.material.opacity) * Math.min(1, dt * 5);
+      c.halo.position.z = c.z - 0.06;
+    });
+  };
 
-  const count = 700;
+
+
+  const capProfile = [];
+  for (let i = 0; i <= 12; i++) {
+    const a = (i / 12) * (Math.PI / 2);
+    capProfile.push(new THREE.Vector2(Math.cos(a) * 0.5, Math.sin(a) * 0.34));
+  }
+  const capGeo = new THREE.LatheGeometry(capProfile, 20);
+  const stemGeo = new THREE.LatheGeometry([new THREE.Vector2(0.0, 0), new THREE.Vector2(0.17, 0), new THREE.Vector2(0.12, 0.2), new THREE.Vector2(0.1, 0.42), new THREE.Vector2(0.0, 0.44)], 14);
+  const stemMat = new THREE.MeshStandardMaterial({ color: 0xe8e0cc, roughness: 0.75 });
+  const spotGeo = new THREE.SphereGeometry(0.035, 8, 8);
+  function mushroom(x, z, s, hex, rotY) {
+    const g = new THREE.Group();
+    const stem = new THREE.Mesh(stemGeo, stemMat);
+    stem.castShadow = true;
+    g.add(stem);
+    const capMat = new THREE.MeshStandardMaterial({ color: 0x1d2a22, emissive: hex, emissiveIntensity: 0.55, roughness: 0.45 });
+    const cap = new THREE.Mesh(capGeo, capMat);
+    cap.position.y = 0.4;
+    cap.castShadow = true;
+    g.add(cap);
+    const spotMat = new THREE.MeshBasicMaterial({ color: hex, toneMapped: false });
+    for (let i = 0; i < 7; i++) {
+      const a = i * 2.4;
+      const rr = 0.12 + (i % 3) * 0.1;
+      const sp = new THREE.Mesh(spotGeo, spotMat);
+      sp.position.set(Math.cos(a) * rr, 0.4 + Math.sqrt(Math.max(0, 0.34 * 0.34 * (1 - (rr / 0.5) * (rr / 0.5)))) + 0.005, Math.sin(a) * rr);
+      g.add(sp);
+    }
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: hex, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending }));
+    halo.scale.setScalar(1.5);
+    halo.position.y = 0.45;
+    g.add(halo);
+    g.scale.setScalar(s);
+    g.position.set(x, 0, z);
+    g.rotation.y = rotY || 0;
+    scene.add(g);
+    world.mushrooms.push({ g, halo, cap: capMat, s, phase: x * 1.3 + z });
+  }
+  const TEAL = 0x5eead4;
+  const GOLD = 0xe6d18a;
+  [[8.6, 1.4, 1.1, TEAL], [8.9, 1.7, 0.7, TEAL], [5.8, 5.6, 0.9, GOLD], [6.2, 5.9, 0.6, TEAL], [10.8, 4.4, 1.2, TEAL], [10.4, 4.8, 0.7, GOLD], [-1.2, 3.0, 1.0, TEAL], [-1.6, 3.2, 0.6, TEAL], [-10.8, 2.0, 1.3, TEAL], [-11.2, 2.5, 0.8, GOLD], [-3.2, -2.6, 0.9, TEAL], [3.6, -2.8, 1.0, GOLD], [3.9, -3.1, 0.6, TEAL], [-11.6, -6.5, 1.1, TEAL], [12.0, -9.0, 1.3, TEAL], [11.5, -9.4, 0.8, GOLD], [-2.4, 9.0, 1.0, TEAL], [1.6, 10.2, 0.8, GOLD]].forEach(([x, z, s, c], i) => mushroom(x, z, s, c, i));
+
+  const count = 520;
   const dustGeo = new THREE.BufferGeometry();
   const pos = new Float32Array(count * 3);
   const rr = seeded(99);
@@ -394,11 +526,19 @@ export function buildWorld(scene) {
     pos[i * 3 + 2] = (rr() - 0.5) * 22;
   }
   dustGeo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-  const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({ color: 0xfff1d6, size: 0.035, transparent: true, opacity: 0.45, depthWrite: false, blending: THREE.AdditiveBlending }));
+  const cols = new Float32Array(count * 3);
+  for (let i = 0; i < count; i++) {
+    const warm = rr() > 0.6;
+    cols[i * 3] = warm ? 1 : 0.37;
+    cols[i * 3 + 1] = warm ? 0.85 : 0.92;
+    cols[i * 3 + 2] = warm ? 0.55 : 0.83;
+  }
+  dustGeo.setAttribute("color", new THREE.BufferAttribute(cols, 3));
+  const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({ map: glowTex(), vertexColors: true, size: 0.16, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending }));
   scene.add(dust);
   world.dust = dust;
 
-  const shaftMat = new THREE.MeshBasicMaterial({ color: 0xffe9c2, transparent: true, opacity: 0.05, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+  const shaftMat = new THREE.MeshBasicMaterial({ color: 0xffe9c2, transparent: true, opacity: 0.018, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
   [[-4, -1], [3, 1], [9, -3]].forEach(([sx, sz]) => {
     const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 2.2, 10, 24, 1, true), shaftMat);
     shaft.position.set(sx, 4.4, sz);

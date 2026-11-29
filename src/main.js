@@ -12,6 +12,7 @@ import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { CSS2DRenderer } from "three/examples/jsm/renderers/CSS2DRenderer.js";
 import { buildWorld } from "./world.js";
 import { Network } from "./network.js";
+import { Hyphae } from "./hyphae.js";
 import { paintScreen, paintBoard, paintPipeline, loadAvatars } from "./paint.js";
 import { buildSteps } from "./story.js";
 
@@ -29,7 +30,7 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.1;
+renderer.toneMappingExposure = 1.0;
 stage.appendChild(renderer.domElement);
 
 const labelRenderer = new CSS2DRenderer({ element: labelsEl });
@@ -39,12 +40,12 @@ scene.background = new THREE.Color(0x0b0a07);
 scene.fog = new THREE.FogExp2(0x0b0a07, 0.028);
 const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-scene.environmentIntensity = 0.55;
+scene.environmentIntensity = 0.4;
 
 const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 80);
 camera.position.set(0.5, 5, 15);
 
-scene.add(new THREE.HemisphereLight(0xdfe6f2, 0x3a3026, 0.75));
+scene.add(new THREE.HemisphereLight(0xdfe6f2, 0x3a3026, 0.5));
 const key = new THREE.SpotLight(0xffe2b5, 260, 40, 0.5, 0.65, 1.6);
 key.position.set(-4, 11, -1);
 key.target.position.set(-3, 0, -4);
@@ -71,10 +72,11 @@ scene.add(rack, rack.target);
 
 const world = buildWorld(scene);
 const network = new Network(scene);
+const hyphae = new Hyphae(scene, new THREE.Vector3(7.2, 0, 3.4));
 
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
-const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.38, 0.7, 0.88);
+const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.62, 0.75, 0.82);
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
 
@@ -86,6 +88,7 @@ function repaint() {
   paintBoard(world.board.canvas, state.board);
   world.board.texture.needsUpdate = true;
   paintPipeline(world.pipeline.canvas, state.pipeline);
+  world.pipeline.setState(state.pipeline);
   world.pipeline.texture.needsUpdate = true;
 }
 
@@ -153,6 +156,8 @@ function buildDots() {
   });
 }
 
+const LEVELS = [0.18, 0.18, 0.5, 0.65, 0.8, 0.9, 0.95, 1.2];
+
 function goTo(i) {
   i = Math.max(0, Math.min(steps.length - 1, i));
   const prev = steps[state.step];
@@ -165,6 +170,7 @@ function goTo(i) {
   prevBtn.disabled = i === 0;
   nextBtn.disabled = i === steps.length - 1;
   panel.scrollTop = 0;
+  hyphae.setLevel(LEVELS[i] ?? 0.6);
   s.enter();
   history.replaceState(null, "", `#${i + 1}`);
 }
@@ -183,9 +189,16 @@ function frame(now) {
   last = now;
   camNow.pos.lerp(camGoal.pos, 1 - Math.exp(-dt * 1.8));
   camNow.target.lerp(camGoal.target, 1 - Math.exp(-dt * 1.8));
-  camera.position.set(camNow.pos.x + mouse.x * 0.18, camNow.pos.y - mouse.y * 0.1, camNow.pos.z);
+  camera.position.set(camNow.pos.x + mouse.x * 0.18 + Math.sin(now / 5200) * 0.35, camNow.pos.y - mouse.y * 0.1 + Math.sin(now / 7300) * 0.1, camNow.pos.z);
   camera.lookAt(camNow.target);
   network.update(dt);
+  hyphae.update(dt);
+  world.pipeline.update(dt, now / 1000);
+  world.mushrooms.forEach((m) => {
+    const k = 1 + Math.sin(now / 1000 * 1.1 + m.phase) * 0.05;
+    m.g.scale.setScalar(m.s * k);
+    m.halo.material.opacity = 0.42 + Math.sin(now / 1000 * 1.6 + m.phase) * 0.14;
+  });
   const t = now / 1000;
   const arr = world.dust.geometry.attributes.position;
   for (let k = 0; k < arr.count; k++) {
